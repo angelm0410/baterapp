@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baquetas de Fe</title>
+<style>
+:root{color-scheme:light dark;--fondo:#eef1f6;--texto:#17213a;--parche:#fff;--aro:#8a95ab;--acento:#2f55d4}
+@media (prefers-color-scheme:dark){:root{--fondo:#131a2b;--texto:#eef1f6;--parche:#1e2841;--aro:#56627c;--acento:#7d9bff}}
+body{margin:0 auto;max-width:420px;padding:24px;background:var(--fondo);color:var(--texto);font-family:system-ui,sans-serif;text-align:center}
+h1{font-size:1.6rem;margin:0 0 20px}
+#tambor{width:220px;height:220px;margin:0 auto 20px;border-radius:50%;border:12px solid var(--aro);background:var(--parche);display:flex;flex-direction:column;justify-content:center}
+#tambor.golpe{background:var(--acento);color:var(--fondo)}
+#bpm{font-size:4.5rem;font-weight:800;line-height:1}
+input[type=range]{width:100%;accent-color:var(--acento)}
+label{display:block;margin:16px 0}
+select,button{font:inherit;padding:10px;border-radius:8px}
+button{width:100%;border:0;background:var(--acento);color:var(--fondo);font-weight:700;font-size:1.2rem;padding:16px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</head>
+<body>
+<h1>AMDrums Practice 🥁</h1>
+<div id="tambor"><div id="bpm">80</div><div>pulsos por minuto</div></div>
+<input type="range" id="tempo" min="40" max="220" value="80" aria-label="Velocidad">
+<label>Compás
+  <select id="compas"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select>
+</label>
+<label>Subdivisión
+  <select id="sub"><option value="1">Negras</option><option value="2">Corcheas</option><option value="3">Tresillos</option><option value="4">Semicorcheas</option></select>
+</label>
+<button id="boton">Iniciar</button>
+<h2>Lecciones para empezar</h2>
+<details>
+  <summary>1. Postura y agarre</summary>
+  <p>Siéntate con la espalda recta y los muslos casi paralelos al piso. Sujeta la baqueta entre el pulgar y el índice, a un tercio del extremo, y deja que los otros dedos la acompañen sin apretar.</p>
+</details>
+<details>
+  <summary>2. Golpe simple</summary>
+  <p>Alterna derecha e izquierda: D I D I. Pon el metrónomo en 60 con corcheas y toca 2 minutos parejo.</p>
+</details>
+<details>
+  <summary>3. Tu primer ritmo de rock</summary>
+  <p>Cuenta "1 y 2 y 3 y 4 y". Hi-hat en todos, caja en 2 y 4, bombo en 1 y 3.</p>
+</details>
+<h2>Rudimentos</h2>
+<details>
+  <summary>Golpe doble</summary>
+  <p>D D I I. Empieza lento y haz que los dos golpes suenen igual.</p>
+</details>
+<details>
+  <summary>Paradiddle</summary>
+  <p>D I D D, I D I I. Acentúa el primer golpe de cada grupo.</p>
+</details>
+
+<h2>Avanzado</h2>
+<details>
+  <summary>Ghost notes</summary>
+  <p>Toca un ritmo de rock con la caja fuerte en 2 y 4, y agrega golpes muy suaves entre ellos, con la baqueta casi pegada al parche.</p>
+</details>
+<details>
+  <summary>Paradiddle-diddle</summary>
+  <p>D I D D I I. Practícalo como seisillos, primero en la caja y luego moviendo la mano derecha a los toms.</p>
+</details>
+<details>
+  <summary>Independencia</summary>
+  <p>Mantén corcheas en el hi-hat y caja en 2 y 4. Cambia solo el bombo: primero en 1 y 3, luego agrega el "y" del 3.</p>
+</details>
+<details>
+  <summary>Fills en la alabanza</summary>
+  <p>Toca 3 compases de ritmo y 1 de fill. Termina en el 1 con crash y bombo sin perder el tempo.</p>
+</details>
+<details>
+  <summary>Dinámica con click</summary>
+  <p>Con el metrónomo, toca un verso suave, sube poco a poco en el puente y toca fuerte el coro, sin acelerar.</p>
+</details>
+<h2>Repertorio</h2>
+<input id="cancion" placeholder="Canción y artista">
+<input id="nota" placeholder="Mis notas (tempo, ritmo, fills)">
+<button id="agregar">Agregar canción</button>
+<ul id="lista"></ul>
+
+<script>
+{
+  const lista = document.getElementById('lista');
+  const canciones = JSON.parse(localStorage.getItem('canciones')) || [
+    ['Océanos Hillsong', ''],
+    ['No hay lugar más alto Miel San Marcos', ''],
+    ['Renuévame Marcos Witt', '']
+  ];
+
+  function pintar() {
+    lista.textContent = '';
+    for (const [titulo, nota] of canciones) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(titulo);
+      a.target = '_blank';
+      a.textContent = titulo;
+      li.append(a, nota ? ' (' + nota + ')' : '');
+      lista.append(li);
+    }
+  }
+
+  document.getElementById('agregar').onclick = () => {
+    const titulo = document.getElementById('cancion').value.trim();
+    if (!titulo) return;
+    canciones.push([titulo, document.getElementById('nota').value.trim()]);
+    localStorage.setItem('canciones', JSON.stringify(canciones));
+    document.getElementById('cancion').value = '';
+    document.getElementById('nota').value = '';
+    pintar();
+  };
+
+  pintar();
+}
+</script>
+<h2>Mi práctica</h2>
+<p id="crono">0:00</p>
+<button id="practicar">Empezar a practicar</button>
+<p>Tiempo total: <span id="total">0</span> minutos</p>
+
+<script>
+let inicio = 0, contador;
+let segundos = Number(localStorage.getItem('practica')) || 0;
+const mostrarTotal = () => document.getElementById('total').textContent = Math.floor(segundos / 60);
+mostrarTotal();
+
+document.getElementById('practicar').onclick = function () {
+  const crono = document.getElementById('crono');
+  if (!inicio) {
+    inicio = Date.now();
+    crono.textContent = '0:00';
+    this.textContent = 'Terminar práctica';
+    contador = setInterval(() => {
+      const s = Math.floor((Date.now() - inicio) / 1000);
+      crono.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
+  } else {
+    clearInterval(contador);
+    segundos += Math.floor((Date.now() - inicio) / 1000);
+    localStorage.setItem('practica', segundos);
+    inicio = 0;
+    this.textContent = 'Empezar a practicar';
+    mostrarTotal();
+  }
+};
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let audio, reloj, siguiente, paso = 0;
+
+function sonar(t, frecuencia, volumen) {
+  const osc = audio.createOscillator(), gan = audio.createGain();
+  osc.frequency.value = frecuencia;
+  gan.gain.setValueAtTime(volumen, t);
+  gan.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  osc.connect(gan).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.05);
+}
+
+function programar() {
+  while (siguiente < audio.currentTime + 0.1) {
+    const sub = +$('sub').value, total = sub * +$('compas').value;
+    paso %= total;
+    const pulso = paso % sub === 0;
+    sonar(siguiente, paso === 0 ? 1500 : pulso ? 1000 : 700, pulso ? 0.6 : 0.25);
+    if (pulso) setTimeout(() => {
+      $('tambor').classList.add('golpe');
+      setTimeout(() => $('tambor').classList.remove('golpe'), 90);
+    }, (siguiente - audio.currentTime) * 1000);
+    siguiente += 60 / +$('tempo').value / sub;
+    paso++;
+  }
+}
+
+$('tempo').oninput = () => $('bpm').textContent = $('tempo').value;
+
+$('boton').onclick = () => {
+  if (reloj) {
+    clearInterval(reloj);
+    reloj = null;
+    $('boton').textContent = 'Iniciar';
+    return;
+  }
+  audio = audio || new AudioContext();
+  audio.resume();
+  paso = 0;
+  siguiente = audio.currentTime + 0.05;
+  reloj = setInterval(programar, 25);
+  $('boton').textContent = 'Detener';
+};
+</script>
+<style>
+nav{position:sticky;bottom:0;display:flex;gap:4px;padding:8px 0;margin-top:24px;background:var(--fondo)}
+nav button{padding:10px 2px;font-size:.75rem}
+nav button[aria-pressed="false"]{background:var(--parche);color:var(--texto)}
+input{box-sizing:border-box;width:100%;padding:10px;margin-bottom:8px;font:inherit}
+details,ul{text-align:left;margin:12px 0}
+summary{cursor:pointer;font-weight:700}
+a{color:var(--acento)}
+</style>
+<script>
+{
+  const secciones = [];
+  let actual;
+  function nueva(nombre) {
+    actual = document.createElement('section');
+    secciones.push([nombre, actual]);
+  }
+  nueva('Metrónomo');
+  for (const el of [...document.body.children]) {
+    if (['H1', 'SCRIPT', 'STYLE'].includes(el.tagName)) continue;
+    if (el.tagName === 'H2') nueva(el.textContent.split(' ')[0] === 'Mi' ? 'Práctica' : el.textContent.split(' ')[0]);
+    actual.append(el);
+  }
+  const menu = document.createElement('nav');
+  function mostrar(i) {
+    secciones.forEach(([, s], n) => s.hidden = n !== i);
+    [...menu.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  }
+  secciones.forEach(([nombre, s], i) => {
+    document.body.append(s);
+    const b = document.createElement('button');
+    b.textContent = nombre;
+    b.onclick = () => mostrar(i);
+    menu.append(b);
+  });
+  document.body.append(menu);
+  mostrar(0);
+}
+</script>
+</body>
+</html>

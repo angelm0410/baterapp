@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baquetas de Fe</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+:root{color-scheme:light dark;--f:#eef1f6;--t:#17213a;--c:#fff;--l:#c5ccda;--a:#2f55d4;--m:#a66a24}
+@media (prefers-color-scheme:dark){:root{--f:#131a2b;--t:#eef1f6;--c:#1e2841;--l:#3c486a;--a:#7d9bff;--m:#e0a65a}}
+body{margin:0 auto;max-width:460px;padding:20px 16px 90px;background:var(--f);color:var(--t);font-family:system-ui,sans-serif}
+h1{font-size:1.7rem;margin:0 0 16px;border-bottom:4px solid var(--m);padding-bottom:8px}
+h2{font-size:1.2rem}
+button,input,select{font:inherit;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}
+button.p{width:100%;background:var(--a);color:var(--f);font-weight:700;border:0;margin:8px 0}
+input,select{width:100%;margin:5px 0}
+#tambor{width:200px;height:200px;margin:8px auto;border-radius:50%;border:12px solid var(--m);background:var(--c);display:grid;place-content:center;text-align:center;font-size:4rem;font-weight:800}
+#tambor.g{background:var(--a);color:var(--f)}
+details,li{background:var(--c);border-radius:10px;padding:12px;margin:8px 0;list-style:none}
+ul{padding:0}
+summary{font-weight:700;cursor:pointer}
+a{color:var(--a)}
+.fila{display:grid;grid-template-columns:52px repeat(8,1fr);gap:3px;margin:4px 0;font-size:.8rem;align-items:center;text-align:center}
+.fila i{height:28px;border-radius:6px;background:var(--c);border:1px solid var(--l)}
+.fila i.x{background:var(--m)}
+.fila .ahora{outline:3px solid var(--a)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:3px;padding:8px;background:var(--f);border-top:1px solid var(--l)}
+nav button{flex:1;padding:10px 0;font-size:.72rem}
+nav button[aria-pressed=true]{background:var(--a);color:var(--f)}
+</style>
+</head>
+<body>
+<h1>Baquetas de Fe</h1>
+
+<section data-n="Tempo">
+<div id="tambor">80</div>
+<input type="range" id="tempo" min="40" max="220" value="80" aria-label="Velocidad">
+<select id="sub" aria-label="Subdivisión"><option value="1">Negras</option><option value="2">Corcheas</option><option value="3">Tresillos</option><option value="4">Semicorcheas</option></select>
+<select id="comp" aria-label="Compás"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select>
+<button class="p" id="play">Iniciar</button>
+<button class="p" id="tap">Marcar tempo tocando</button>
+</section>
+
+<section data-n="Ritmos">
+<h2>Ritmos para escuchar y ver</h2>
+<select id="ritmo" aria-label="Ritmo"></select>
+<div id="rejilla"></div>
+<p>Cada casilla es una corchea: 1 y 2 y 3 y 4 y. La velocidad es la de la pestaña Tempo.</p>
+<button class="p" id="tocar">Escuchar ritmo</button>
+</section>
+
+<section data-n="Aprender">
+<h2>Principiante</h2>
+<details><summary>Postura y agarre</summary><p>Espalda recta, muslos casi paralelos al piso. Sujeta la baqueta entre pulgar e índice, a un tercio del extremo, sin apretar.</p></details>
+<details><summary>Golpe simple y doble</summary><p>Simple: D I D I. Doble: D D I I. Empieza a 60 y busca que suenen parejos.</p></details>
+<details><summary>Paradiddle</summary><p>D I D D, I D I I. Acentúa el primero de cada grupo.</p></details>
+<h2>Avanzado</h2>
+<details><summary>Ghost notes</summary><p>Caja fuerte en 2 y 4, y entre ellos golpes muy suaves, con la baqueta casi pegada al parche.</p></details>
+<details><summary>Paradiddle-diddle</summary><p>D I D D I I, como seisillos. Pasa la mano derecha por los toms.</p></details>
+<details><summary>Tocar en la alabanza</summary><p>3 compases de ritmo y 1 de fill. Sube la intensidad sin acelerar y escucha siempre la voz principal.</p></details>
+</section>
+
+<section data-n="Canciones">
+<h2>Repertorio</h2>
+<input id="cancion" placeholder="Canción y artista">
+<input id="nota" placeholder="Mis notas (tempo, ritmo, fills)">
+<button class="p" id="agregar">Agregar canción</button>
+<ul id="lista"></ul>
+</section>
+
+<section data-n="Práctica">
+<h2>Mi práctica</h2>
+<p id="crono">0:00</p>
+<button class="p" id="practicar">Empezar a practicar</button>
+<p id="resumen"></p>
+<h2>Rutina de 20 minutos</h2>
+<ul><li>5 min: golpe simple y doble</li><li>5 min: paradiddle</li><li>5 min: un ritmo con metrónomo</li><li>5 min: una canción completa</li></ul>
+</section>
+<nav></nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const leer = (k, d) => JSON.parse(localStorage.getItem(k)) || d;
+const guardar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+document.querySelectorAll('section').forEach((s, i) => {
+  const b = document.createElement('button');
+  b.textContent = s.dataset.n;
+  b.onclick = () => document.querySelectorAll('section').forEach((x, n) => {
+    x.hidden = n !== i;
+    document.querySelector('nav').children[n].setAttribute('aria-pressed', n === i);
+  });
+  document.querySelector('nav').append(b);
+});
+document.querySelector('nav button').click();
+
+// Sonido
+let audio, reloj, modo, sig, paso;
+function sonar(t, f, v, d = .06) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = f;
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + d);
+}
+
+// Ritmos: hi-hat, caja, bombo
+const ritmos = {
+  'Rock básico': ['11111111', '00100010', '10001000'],
+  'Rock con doble bombo': ['11111111', '00100010', '10001100'],
+  'Balada de adoración': ['11111111', '00001000', '10000100'],
+  'Alabanza alegre': ['01010101', '00100010', '10101010']
+};
+for (const n in ritmos) $('ritmo').add(new Option(n));
+function rejilla() {
+  $('rejilla').innerHTML = ['Hi-hat', 'Caja', 'Bombo'].map((n, f) =>
+    '<div class="fila">' + n + [...ritmos[$('ritmo').value][f]].map(c => '<i class="' + (c === '1' ? 'x' : '') + '"></i>').join('') + '</div>').join('');
+}
+$('ritmo').onchange = rejilla;
+rejilla();
+
+function programar() {
+  while (sig < audio.currentTime + .1) {
+    const esRitmo = modo === 'tocar';
+    const sub = esRitmo ? 2 : +$('sub').value;
+    const total = esRitmo ? 8 : sub * $('comp').value;
+    const p = paso % total, retraso = (sig - audio.currentTime) * 1000;
+    if (esRitmo) {
+      const [h, c, b] = ritmos[$('ritmo').value];
+      if (h[p] === '1') sonar(sig, 6000, .12, .03);
+      if (c[p] === '1') sonar(sig, 330, .5, .1);
+      if (b[p] === '1') sonar(sig, 90, .9, .15);
+      setTimeout(() => document.querySelectorAll('.fila').forEach(f =>
+        f.querySelectorAll('i').forEach((x, n) => x.classList.toggle('ahora', n === p))), retraso);
+    } else {
+      sonar(sig, p === 0 ? 1500 : p % sub ? 700 : 1000, p % sub ? .25 : .6);
+      if (p % sub === 0) setTimeout(() => {
+        $('tambor').classList.add('g');
+        setTimeout(() => $('tambor').classList.remove('g'), 90);
+      }, retraso);
+    }
+    sig += 60 / $('tempo').value / sub;
+    paso++;
+  }
+}
+function alternar(nuevo) {
+  const anterior = modo;
+  clearInterval(reloj);
+  modo = anterior === nuevo ? null : nuevo;
+  $('play').textContent = modo === 'play' ? 'Detener' : 'Iniciar';
+  $('tocar').textContent = modo === 'tocar' ? 'Detener' : 'Escuchar ritmo';
+  if (!modo) return;
+  audio = audio || new AudioContext();
+  audio.resume();
+  paso = 0;
+  sig = audio.currentTime + .05;
+  reloj = setInterval(programar, 25);
+}
+$('play').onclick = () => alternar('play');
+$('tocar').onclick = () => alternar('tocar');
+$('tempo').oninput = () => $('tambor').textContent = $('tempo').value;
+let ultimo = 0;
+$('tap').onclick = () => {
+  const ahora = performance.now(), d = ahora - ultimo;
+  ultimo = ahora;
+  if (d < 2000) { $('tempo').value = Math.round(60000 / d); $('tempo').oninput(); }
+};
+
+// Canciones
+const canciones = leer('canciones', [['Océanos Hillsong', ''], ['No hay lugar más alto Miel San Marcos', ''], ['Renuévame Marcos Witt', '']]);
+function pintar() {
+  $('lista').textContent = '';
+  canciones.forEach(([titulo, nota], i) => {
+    const li = document.createElement('li'), a = document.createElement('a'), x = document.createElement('button');
+    a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(titulo);
+    a.target = '_blank';
+    a.textContent = titulo;
+    x.textContent = 'Borrar';
+    x.style.float = 'right';
+    x.onclick = () => { canciones.splice(i, 1); guardar('canciones', canciones); pintar(); };
+    li.append(x, a, document.createElement('br'), nota);
+    $('lista').append(li);
+  });
+}
+$('agregar').onclick = () => {
+  const t = $('cancion').value.trim();
+  if (!t) return;
+  canciones.push([t, $('nota').value.trim()]);
+  guardar('canciones', canciones);
+  $('cancion').value = $('nota').value = '';
+  pintar();
+};
+pintar();
+
+// Práctica y racha
+let inicio = 0, crono;
+function resumen() {
+  const dias = leer('dias', []), d = new Date();
+  let racha = 0;
+  if (!dias.includes(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (dias.includes(d.toDateString())) { racha++; d.setDate(d.getDate() - 1); }
+  $('resumen').textContent = 'Total: ' + Math.floor(leer('practica', 0) / 60) + ' minutos. Racha: ' + racha + ' días.';
+}
+$('practicar').onclick = () => {
+  if (!inicio) {
+    inicio = Date.now();
+    $('practicar').textContent = 'Terminar práctica';
+    crono = setInterval(() => {
+      const s = Math.floor((Date.now() - inicio) / 1000);
+      $('crono').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
+    return;
+  }
+  clearInterval(crono);
+  const s = Math.floor((Date.now() - inicio) / 1000);
+  guardar('practica', leer('practica', 0) + s);
+  if (s >= 60) guardar('dias', [...new Set([...leer('dias', []), new Date().toDateString()])]);
+  inicio = 0;
+  $('practicar').textContent = 'Empezar a practicar';
+  resumen();
+};
+resumen();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+<script>
+{
+  const b = document.createElement('button');
+  b.className = 'p';
+  b.textContent = 'Entrenador de velocidad';
+  $('tap').after(b);
+  let t;
+  b.onclick = () => {
+    if (t) {
+      clearInterval(t);
+      t = null;
+      b.textContent = 'Entrenador de velocidad';
+      return;
+    }
+    if (modo !== 'play') alternar('play');
+    b.textContent = 'Detener entrenador (+5 cada 30 s)';
+    t = setInterval(() => {
+      if (modo !== 'play') return b.onclick();
+      $('tempo').value = +$('tempo').value + 5;
+      $('tempo').oninput();
+    }, 30000);
+  };
+}
+</script>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Batería virtual</h2><p>Toca los botones o usa las teclas indicadas.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>';
+  document.querySelector('nav').before(sec);
+
+  function golpe(frec, dur, ruido) {
+    audio = audio || new AudioContext();
+    audio.resume();
+    const t = audio.currentTime, g = audio.createGain();
+    g.gain.setValueAtTime(.7, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    g.connect(audio.destination);
+    if (ruido) {
+      const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate);
+      buf.getChannelData(0).forEach((_, i, d) => d[i] = Math.random() * 2 - 1);
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter();
+      s.buffer = buf;
+      f.type = 'highpass';
+      f.frequency.value = frec;
+      s.connect(f).connect(g);
+      s.start(t);
+    } else {
+      const o = audio.createOscillator();
+      o.frequency.setValueAtTime(frec * 1.8, t);
+      o.frequency.exponentialRampToValueAtTime(frec, t + .08);
+      o.connect(g);
+      o.start(t);
+      o.stop(t + dur);
+    }
+  }
+
+  const piezas = [
+    ['Crash', 'q', 3000, 1.2, true], ['Hi-hat', 'w', 7000, .08, true],
+    ['Tom agudo', 'e', 180, .3], ['Tom grave', 'r', 120, .4],
+    ['Caja', 's', 1200, .2, true], ['Bombo', ' ', 55, .35]
+  ];
+  for (const [nombre, tecla, f, d, r] of piezas) {
+    const p = document.createElement('button');
+    p.textContent = nombre + ' (' + (tecla === ' ' ? 'espacio' : tecla.toUpperCase()) + ')';
+    p.style.cssText = 'height:90px;border:4px solid var(--m);border-radius:50px';
+    p.onpointerdown = () => golpe(f, d, r);
+    sec.lastChild.append(p);
+  }
+  addEventListener('keydown', e => {
+    const x = piezas.find(p => p[1] === e.key.toLowerCase());
+    if (!x || sec.hidden || e.repeat) return;
+    e.preventDefault();
+    golpe(x[2], x[3], x[4]);
+  });
+
+  const b = document.createElement('button');
+  b.textContent = 'Batería';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const niveles = [
+    ['Nivel 1: Las partes',
+     'La caja va entre tus piernas, el bombo se toca con el pie derecho y el hi-hat con el izquierdo (montaje para diestros).',
+     [['¿Con qué pie se toca normalmente el bombo?', ['Izquierdo', 'Derecho'], 1],
+      ['¿Qué pieza controla el pie izquierdo?', ['Hi-hat', 'Crash'], 0]]],
+    ['Nivel 2: Las figuras',
+     'En 4/4 la negra dura 1 tiempo, la corchea medio y la semicorchea un cuarto.',
+     [['¿Cuántas corcheas caben en un compás de 4/4?', ['4', '8'], 1],
+      ['¿Cuántas semicorcheas hay en un tiempo?', ['4', '2'], 0]]],
+    ['Nivel 3: Rudimentos',
+     'El paradiddle es D I D D, I D I I. El golpe doble es D D I I.',
+     [['¿Cuál es un paradiddle?', ['D D I I', 'D I D D'], 1],
+      ['¿Qué rudimento es D D I I?', ['Golpe doble', 'Golpe simple'], 0]]]
+          ,['Nivel 4: Lectura',
+     'La redonda dura 4 tiempos, la blanca 2 y la negra 1. Un silencio dura lo mismo que su figura, pero no se toca.',
+     [['¿Cuántos tiempos dura una blanca en 4/4?', ['2', '4'], 0],
+      ['¿Qué se hace en un silencio?', ['Tocar suave', 'No tocar'], 1]]],
+    ['Nivel 5: Independencia',
+     'Mantén el hi-hat constante y cambia una sola extremidad a la vez. Empieza lento y sube solo cuando salga limpio tres veces seguidas.',
+     [['¿Cuántas extremidades conviene cambiar a la vez al aprender?', ['Las cuatro', 'Una'], 1],
+      ['¿Cuándo se sube la velocidad?', ['Cuando salga limpio', 'Aunque falle'], 0]]],
+    ['Nivel 6: Estilos',
+     'En el shuffle se tocan la primera y la tercera nota de cada tresillo. El 6/8 se siente en dos grupos de tres y es común en la adoración.',
+     [['¿Qué notas del tresillo toca el shuffle?', ['1 y 2', '1 y 3'], 1],
+      ['¿Cómo se agrupa el 6/8?', ['Dos grupos de tres', 'Tres grupos de tres'], 0]]],
+    ['Nivel 7: Polirritmia',
+     'En 3 contra 2, una mano toca tres golpes parejos mientras la otra toca dos en el mismo tiempo. Cuenta de 1 a 6: tres golpes en 1, 3 y 5; dos golpes en 1 y 4.',
+     [['En 3 contra 2 contando hasta 6, ¿dónde caen los dos golpes?', ['1 y 4', '1 y 3'], 0],
+      ['¿Dónde coinciden ambas manos?', ['En el 4', 'En el 1'], 1]]]
+  ];
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  document.querySelector('nav').before(sec);
+
+  function pintar() {
+    const hecho = leer('nivel', 0);
+    sec.innerHTML = '<h2>Academia: ' + hecho + ' de ' + niveles.length + ' niveles</h2>';
+    niveles.forEach(([titulo, texto, preguntas], i) => {
+      const d = document.createElement('details');
+      d.innerHTML = '<summary>' + titulo + (i < hecho ? ' ✅' : i > hecho ? ' 🔒' : '') + '</summary>';
+      sec.append(d);
+      if (i > hecho) {
+        d.append('Aprueba el nivel anterior para abrirlo.');
+        return;
+      }
+      d.open = i === hecho;
+      d.append(texto);
+      const listas = preguntas.map(([p, opciones]) => {
+        const s = document.createElement('select');
+        s.add(new Option(p, ''));
+        opciones.forEach((o, n) => s.add(new Option(o, n)));
+        d.append(s);
+        return s;
+      });
+      const b = document.createElement('button');
+      b.className = 'p';
+      b.textContent = 'Revisar respuestas';
+      b.onclick = () => {
+        if (preguntas.every((q, n) => listas[n].value === String(q[2]))) {
+          guardar('nivel', Math.max(hecho, i + 1));
+          pintar();
+        } else b.textContent = 'Casi. Revisa e intenta otra vez';
+      };
+      d.append(b);
+    });
+  }
+  pintar();
+
+  const b = document.createElement('button');
+  b.textContent = 'Academia';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<style>nav{overflow-x:auto}nav button{flex:1 0 auto;padding:10px 6px}</style>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Profesor</h2><p>Ponte audífonos. Escucha 4 clics y luego toca un golpe en cada clic, 16 veces. Usa la velocidad de la pestaña Tempo.</p><button class="p">Empezar examen</button><p></p>';
+  document.querySelector('nav').before(sec);
+  const boton = sec.querySelector('button'), salida = sec.lastChild;
+
+  boton.onclick = async () => {
+    if (modo) alternar(modo);
+    let mic;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch {
+      salida.textContent = 'No pude usar el micrófono. Revisa el permiso del navegador.';
+      return;
+    }
+    boton.disabled = true;
+    salida.textContent = 'Escuchando...';
+    audio = audio || new AudioContext();
+    await audio.resume();
+    const periodo = 60 / $('tempo').value, inicio = audio.currentTime + .5;
+    for (let i = 0; i < 20; i++) sonar(inicio + i * periodo, i < 4 ? 1500 : 1000, .5);
+    const primero = inicio + 4 * periodo;
+    const fuente = audio.createMediaStreamSource(mic), an = audio.createAnalyser();
+    an.fftSize = 1024;
+    fuente.connect(an);
+    const datos = new Float32Array(an.fftSize), golpes = [];
+    let ultimo = 0;
+    const escucha = setInterval(() => {
+      an.getFloatTimeDomainData(datos);
+      const t = audio.currentTime;
+      if (t > primero - periodo / 2 && datos.some(v => Math.abs(v) > .25) && t - ultimo > periodo / 2) {
+        golpes.push(t);
+        ultimo = t;
+      }
+      if (t < primero + 16 * periodo) return;
+      clearInterval(escucha);
+      mic.getTracks().forEach(p => p.stop());
+      fuente.disconnect();
+      boton.disabled = false;
+      if (golpes.length < 8) {
+        salida.textContent = 'Solo oí ' + golpes.length + ' golpes. Toca más fuerte o acerca el micrófono.';
+        return;
+      }
+      const desvios = golpes.map(g => (g - primero) - Math.round((g - primero) / periodo) * periodo);
+      const media = a => a.reduce((s, v) => s + v, 0) / a.length;
+      const centro = media(desvios);
+      const error = Math.round(media(desvios.map(v => Math.abs(v - centro))) * 1000);
+      const mitad = Math.floor(desvios.length / 2);
+      const cambio = media(desvios.slice(mitad)) - media(desvios.slice(0, mitad));
+      salida.textContent = 'Golpes: ' + golpes.length + '. Variación: ' + error + ' ms. ' +
+        (error < 20 ? '¡Muy parejo! Sube 5 pulsos.' : error < 45 ? 'Bien. Repite hasta bajar de 20 ms.' : 'Baja la velocidad y cuenta en voz alta.') +
+        (cambio < -.02 ? ' Te estás acelerando.' : cambio > .02 ? ' Te estás frenando.' : '');
+    }, 10);
+  };
+
+  const b = document.createElement('button');
+  b.textContent = 'Profesor';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  document.querySelector('nav').before(sec);
+  const retos = [
+    'Golpe doble a 70 durante 5 minutos',
+    'Paradiddle acentuado durante 5 minutos',
+    'Toca solo con la mano izquierda al frente: 3 minutos',
+    'Aprende el ritmo "Balada de adoración"',
+    'Toca una canción completa sin detenerte',
+    'Practica ghost notes durante 5 minutos',
+    'Haz un fill cada 4 compases'
+  ];
+
+  function pintar() {
+    const hoy = new Date().toDateString();
+    const hechos = leer('retos', []);
+    const minutos = Math.floor(leer('practica', 0) / 60);
+    const logros = [
+      ['Primer reto', hechos.length >= 1],
+      ['7 retos cumplidos', hechos.length >= 7],
+      ['1 hora de práctica', minutos >= 60],
+      ['10 horas de práctica', minutos >= 600],
+      ['3 días practicados', leer('dias', []).length >= 3],
+      ['Academia completa', leer('nivel', 0) >= 3]
+    ];
+    sec.innerHTML = '<h2>Reto de hoy</h2><p>' + retos[new Date().getDay()] + '</p><button class="p"></button><h2>Logros</h2><ul>' +
+      logros.map(([n, ok]) => '<li>' + (ok ? '🏆 ' : '🔒 ') + n + '</li>').join('') + '</ul>';
+    const b = sec.querySelector('button');
+    b.textContent = hechos.includes(hoy) ? '¡Reto cumplido! ✅' : 'Marcar como cumplido';
+    b.onclick = () => {
+      if (!hechos.includes(hoy)) guardar('retos', [...hechos, hoy]);
+      pintar();
+    };
+  }
+
+  const b = document.createElement('button');
+  b.textContent = 'Logros';
+  b.onclick = () => {
+    pintar();
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Diario de práctica</h2><input placeholder="¿Qué practicaste hoy?"><input placeholder="¿Qué te costó?"><button class="p">Guardar en el diario</button><ul></ul>';
+  document.querySelector('nav').before(sec);
+  const [hice, costo] = sec.querySelectorAll('input');
+  const lista = sec.querySelector('ul');
+
+  function pintar() {
+    lista.textContent = '';
+    leer('diario', []).forEach(([fecha, a, c], i) => {
+      const li = document.createElement('li'), x = document.createElement('button');
+      x.textContent = 'Borrar';
+      x.style.float = 'right';
+      x.onclick = () => {
+        const d = leer('diario', []);
+        d.splice(i, 1);
+        guardar('diario', d);
+        pintar();
+      };
+      li.append(x, fecha + ': ' + a, document.createElement('br'), c ? 'Me costó: ' + c : '');
+      lista.append(li);
+    });
+  }
+
+  sec.querySelector('button.p').onclick = () => {
+    if (!hice.value.trim()) return;
+    guardar('diario', [[new Date().toLocaleDateString('es-MX'), hice.value.trim(), costo.value.trim()], ...leer('diario', [])]);
+    hice.value = costo.value = '';
+    pintar();
+  };
+  pintar();
+
+  const b = document.createElement('button');
+  b.textContent = 'Diario';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Mi equipo</h2><select><option>Batería</option><option>Platillo</option><option>Baquetas</option><option>Pedal</option><option>Parche</option><option>Accesorio</option></select><input placeholder="Marca, modelo y medida"><input placeholder="Notas (fecha de cambio, afinación, cuidado)"><button class="p">Agregar equipo</button><ul></ul><details><summary>Consejos de mantenimiento</summary><p>Limpia los platillos con un paño suave después de tocar. Aprieta los tornillos de afinación en cruz, poco a poco. Cambia los parches cuando estén hundidos o no mantengan la afinación.</p></details>';
+  document.querySelector('nav').before(sec);
+  const tipo = sec.querySelector('select');
+  const [modelo, notas] = sec.querySelectorAll('input');
+  const lista = sec.querySelector('ul');
+
+  function pintar() {
+    lista.textContent = '';
+    leer('equipo', []).forEach(([t, m, n], i) => {
+      const li = document.createElement('li'), x = document.createElement('button');
+      x.textContent = 'Borrar';
+      x.style.float = 'right';
+      x.onclick = () => {
+        const e = leer('equipo', []);
+        e.splice(i, 1);
+        guardar('equipo', e);
+        pintar();
+      };
+      li.append(x, t + ': ' + m, document.createElement('br'), n);
+      lista.append(li);
+    });
+  }
+
+  sec.querySelector('button.p').onclick = () => {
+    if (!modelo.value.trim()) return;
+    guardar('equipo', [...leer('equipo', []), [tipo.value, modelo.value.trim(), notas.value.trim()]]);
+    modelo.value = notas.value = '';
+    pintar();
+  };
+  pintar();
+
+  const b = document.createElement('button');
+  b.textContent = 'Equipo';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const azar = a => a[Math.floor(Math.random() * a.length)];
+  const caja = $('tocar').parentNode;
+
+  const gen = document.createElement('button');
+  gen.className = 'p';
+  gen.textContent = 'Generar ritmo nuevo';
+  const fill = document.createElement('button');
+  fill.className = 'p';
+  fill.textContent = 'Generar fill';
+  const texto = document.createElement('p');
+  caja.append(gen, fill, texto);
+
+  let n = 0;
+  gen.onclick = () => {
+    const nombre = 'Ritmo generado ' + (++n);
+    const bombo = '1' + [1, 2, 3, 4, 5, 6, 7].map(i => i === 2 || i === 6 ? '0' : azar(['0', '0', '1'])).join('');
+    ritmos[nombre] = [azar(['11111111', '10101010']), '00100010', bombo];
+    $('ritmo').add(new Option(nombre));
+    $('ritmo').value = nombre;
+    rejilla();
+  };
+
+  fill.onclick = () => {
+    const piezas = ['Caja', 'Tom agudo', 'Tom grave'];
+    const figuras = ['2 corcheas', '4 semicorcheas', '1 negra'];
+    texto.textContent = 'Fill de un compás. ' +
+      [1, 2, 3, 4].map(t => 'Tiempo ' + t + ': ' + azar(figuras) + ' en ' + azar(piezas)).join('. ') +
+      '. Termina con crash y bombo en el 1.';
+  };
+}
+</script>
+<script>
+{
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Grabadora</h2><p>Puedes dejar el metrónomo sonando con audífonos mientras grabas.</p><button class="p">Grabar</button><p></p><ul></ul>';
+  document.querySelector('nav').before(sec);
+  const boton = sec.querySelector('button'), aviso = sec.querySelector('p + button + p'), lista = sec.querySelector('ul');
+  let grabador, toma = 0;
+
+  boton.onclick = async () => {
+    if (grabador) {
+      grabador.stop();
+      return;
+    }
+    boton.disabled = true;
+    try {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const trozos = [];
+      grabador = new MediaRecorder(mic);
+      grabador.ondataavailable = e => trozos.push(e.data);
+      grabador.onstop = () => {
+        mic.getTracks().forEach(p => p.stop());
+        const tipo = grabador.mimeType;
+        const url = URL.createObjectURL(new Blob(trozos, { type: tipo }));
+        const li = document.createElement('li'), son = document.createElement('audio'), a = document.createElement('a');
+        son.controls = true;
+        son.src = url;
+        son.style.width = '100%';
+        a.href = url;
+        a.download = 'toma-' + (++toma) + (tipo.includes('mp4') ? '.m4a' : '.webm');
+        a.textContent = 'Descargar toma ' + toma;
+        li.append(son, a);
+        lista.prepend(li);
+        grabador = null;
+        boton.textContent = 'Grabar';
+        aviso.textContent = '';
+      };
+      grabador.start();
+      boton.textContent = 'Detener grabación';
+      aviso.textContent = 'Grabando...';
+    } catch {
+      aviso.textContent = 'No pude grabar. Revisa el permiso del micrófono.';
+    }
+    boton.disabled = false;
+  };
+
+  const b = document.createElement('button');
+  b.textContent = 'Grabar';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const lista = {
+    'Golpe simple': 'DIDIDIDI',
+    'Golpe doble': 'DDIIDDII',
+    'Paradiddle': 'DIDDIDII',
+    'Paradiddle doble': 'DIDIDDIDIDII',
+    'Paradiddle-diddle': 'DIDDIIDIDDII'
+  };
+  const sec = document.createElement('section');
+  sec.hidden = true;
+  sec.innerHTML = '<h2>Rudimentos animados</h2><select></select><p style="font-size:1.4rem;letter-spacing:3px"></p><div style="display:flex;gap:16px;text-align:center;font-size:1.5rem;font-weight:800"><div style="flex:1;padding:40px 0;border:6px solid var(--m);border-radius:20px">Izquierda</div><div style="flex:1;padding:40px 0;border:6px solid var(--m);border-radius:20px">Derecha</div></div><button class="p">Practicar</button>';
+  document.querySelector('nav').before(sec);
+  const sel = sec.querySelector('select'), patron = sec.querySelector('p'), boton = sec.querySelector('button.p');
+  const [izq, der] = sec.querySelector('div').children;
+  for (const n in lista) sel.add(new Option(n));
+  let t, i;
+
+  function parar() {
+    clearTimeout(t);
+    t = null;
+    boton.textContent = 'Practicar';
+    izq.style.background = der.style.background = '';
+  }
+  function ver() {
+    parar();
+    patron.textContent = lista[sel.value].split('').join(' ');
+  }
+  function golpe() {
+    if (sec.hidden) return parar();
+    const mano = lista[sel.value][i % lista[sel.value].length];
+    izq.style.background = der.style.background = '';
+    sonar(audio.currentTime, mano === 'D' ? 900 : 600, .5);
+    setTimeout(() => { if (t) (mano === 'D' ? der : izq).style.background = 'var(--a)'; }, 20);
+    i++;
+    t = setTimeout(golpe, 30000 / $('tempo').value);
+  }
+  sel.onchange = ver;
+  ver();
+  boton.onclick = () => {
+    if (t) return parar();
+    if (modo) alternar(modo);
+    audio = audio || new AudioContext();
+    audio.resume();
+    i = 0;
+    boton.textContent = 'Detener';
+    golpe();
+  };
+
+  const b = document.createElement('button');
+  b.textContent = 'Rudimentos';
+  b.onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.hidden = s !== sec);
+    [...b.parentNode.children].forEach(n => n.setAttribute('aria-pressed', n === b));
+  };
+  document.querySelector('nav').append(b);
+}
+</script>
+<script>
+{
+  const en = {
+    'Tempo': 'Tempo', 'Ritmos': 'Grooves', 'Aprender': 'Learn', 'Canciones': 'Songs', 'Práctica': 'Practice',
+    'Batería': 'Drums', 'Academia': 'Academy', 'Profesor': 'Teacher', 'Logros': 'Awards', 'Diario': 'Journal',
+    'Equipo': 'Gear', 'Grabar': 'Record', 'Rudimentos': 'Rudiments',
+    'Iniciar': 'Start', 'Detener': 'Stop', 'Marcar tempo tocando': 'Tap tempo',
+    'Escuchar ritmo': 'Play groove', 'Generar ritmo nuevo': 'New groove', 'Generar fill': 'New fill',
+    'Agregar canción': 'Add song', 'Borrar': 'Delete', 'Repertorio': 'Setlist', 'Mi práctica': 'My practice',
+    'Empezar a practicar': 'Start practicing', 'Terminar práctica': 'Finish practice',
+    'Batería virtual': 'Virtual drums', 'Empezar examen': 'Start test', 'Practicar': 'Practice',
+    'Reto de hoy': "Today's challenge", 'Marcar como cumplido': 'Mark as done',
+    'Diario de práctica': 'Practice journal', 'Mi equipo': 'My gear', 'Grabadora': 'Recorder'
+  };
+  const idioma = leer('idioma', 'es');
+
+  function traducir() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.parentNode.tagName === 'SCRIPT') continue;
+      const t = en[n.nodeValue];
+      if (t && t !== n.nodeValue) n.nodeValue = t;
+    }
+  }
+  if (idioma === 'en') {
+    traducir();
+    new MutationObserver(traducir).observe(document.body, { subtree: true, childList: true, characterData: true });
+  }
+
+  const b = document.createElement('button');
+  b.textContent = idioma === 'en' ? 'Español' : 'English';
+  b.onclick = () => {
+    guardar('idioma', idioma === 'en' ? 'es' : 'en');
+    location.reload();
+  };
+  document.querySelector('h1').after(b);
+}
+</script>
+<style>
+:root{color-scheme:dark;--f:#0e1224;--t:#f4f5fb;--c:#1b2140;--l:#343d6b;--a:#8ea2ff;--m:#f0b357}
+body{background:radial-gradient(circle at 50% -10%,#35408a,var(--f) 420px) fixed;padding-bottom:110px}
+h1{text-align:center;font-size:2.1rem;font-weight:900;border:0}
+h2{color:var(--m)}
+button{cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.95)}
+button.p{background:linear-gradient(135deg,#a9b8ff,#7189f5);border-radius:16px;padding:15px}
+input,select{border-radius:14px}
+details,li{border:1px solid var(--l);border-radius:16px}
+#tambor{box-shadow:0 0 40px #f0b35766}
+nav{display:none}
+#inicio{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#inicio button{height:110px;border-radius:22px;font-weight:700;background:linear-gradient(160deg,#293263,#161b36)}
+#inicio span{display:block;font-size:2.2rem;margin-bottom:6px}
+#volver{position:fixed;bottom:16px;left:50%;translate:-50%;padding:14px 32px;border-radius:40px;background:var(--m);color:#0e1224;font-weight:800;border:0}
+[hidden]{display:none!important}
+</style>
+<script>
+{
+  const iconos = ['⏱️','🎵','📘','🎶','🔥','🥁','🎓','👂','🏆','📓','🧰','🎙️','✋'];
+  const inicio = document.createElement('div');
+  inicio.id = 'inicio';
+  const volver = document.createElement('button');
+  volver.id = 'volver';
+  volver.textContent = '🏠';
+  volver.setAttribute('aria-label', 'Inicio');
+
+  function irInicio() {
+    document.querySelectorAll('section').forEach(s => s.hidden = true);
+    inicio.hidden = false;
+    volver.hidden = true;
+    scrollTo(0, 0);
+  }
+
+  [...document.querySelector('nav').children].forEach((boton, i) => {
+    const tarjeta = document.createElement('button');
+    const icono = document.createElement('span');
+    icono.textContent = iconos[i] || '⭐';
+    tarjeta.append(icono, boton.textContent);
+    tarjeta.onclick = () => {
+      boton.click();
+      inicio.hidden = true;
+      volver.hidden = false;
+      scrollTo(0, 0);
+    };
+    inicio.append(tarjeta);
+  });
+
+  volver.onclick = irInicio;
+  document.querySelector('nav').before(inicio);
+  document.body.append(volver);
+  irInicio();
+}
+</script>
+</body>
+</html>
